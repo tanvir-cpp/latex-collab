@@ -8,7 +8,7 @@ import { FileSidebar } from "@/components/files/FileSidebar";
 import { buttonClass } from "@/components/ui/Button";
 import { Loading } from "@/components/ui/Loading";
 import { Notice } from "@/components/ui/Notice";
-import { api, errorMessage } from "@/lib/api";
+import { api, ApiError, errorMessage } from "@/lib/api";
 import type { Project } from "@/types";
 import { useWorkspace, WorkspaceProvider } from "./WorkspaceProvider";
 import { WorkspaceHeader } from "./WorkspaceHeader";
@@ -20,7 +20,7 @@ export function Workspace({ projectId }: { projectId: string }) {
     mutate,
   } = useSWR(`/projects/${projectId}`, api.get<Project>);
 
-  if (error && !project) {
+  if (error && (!project || hasLostAccess(error))) {
     return (
       <div className="mx-auto mt-16 flex max-w-md flex-col items-start gap-4 px-4">
         <Notice>{errorMessage(error)}</Notice>
@@ -51,8 +51,12 @@ export function Workspace({ projectId }: { projectId: string }) {
   );
 }
 
+function hasLostAccess(error: unknown) {
+  return error instanceof ApiError && [403, 404].includes(error.status);
+}
+
 function ActiveFile() {
-  const { activeFile, canWrite } = useWorkspace();
+  const { activeFile, canWrite, refreshProject, refreshFiles } = useWorkspace();
   if (!activeFile) {
     return null;
   }
@@ -64,6 +68,10 @@ function ActiveFile() {
       key={`${activeFile.id}-${canWrite}`}
       file={activeFile}
       canWrite={canWrite}
+      onAccessChange={() => {
+        void refreshProject();
+        void refreshFiles();
+      }}
     />
   );
 }
