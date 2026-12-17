@@ -10,6 +10,7 @@ import { type WebSocket, WebSocketServer } from 'ws';
 import { CollabService } from './collab.service.js';
 
 const COLLAB_PATH = '/collab';
+const SERVER_SHUTDOWN = 1012;
 const MAX_MESSAGE_BYTES = 5 * 1024 * 1024;
 
 @Injectable()
@@ -38,6 +39,9 @@ export class CollabServer implements OnApplicationBootstrap, OnModuleDestroy {
   async onModuleDestroy() {
     this.sockets.close();
     await this.collab.close();
+    for (const socket of this.sockets.clients) {
+      socket.close(SERVER_SHUTDOWN);
+    }
   }
 
   private acceptConnection(

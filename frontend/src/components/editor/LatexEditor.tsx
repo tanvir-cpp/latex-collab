@@ -1,8 +1,9 @@
 "use client";
 
-import { HocuspocusProvider } from "@hocuspocus/provider";
+import { ResetConnection } from "@hocuspocus/common";
+import { HocuspocusProvider, WebSocketStatus } from "@hocuspocus/provider";
 import { EditorView } from "codemirror";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Doc } from "yjs";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { Loading } from "@/components/ui/Loading";
@@ -11,16 +12,25 @@ import { COLLAB_URL, socketToken } from "@/lib/socket";
 import type { ProjectFile } from "@/types";
 import { editorExtensions } from "./editor-setup";
 import { PresenceList, type Collaborator } from "./PresenceList";
+import { SaveStatus, type SaveState } from "./SaveStatus";
 import { colorsFor } from "./user-colors";
 
 interface LatexEditorProps {
   file: ProjectFile;
   canWrite: boolean;
+  onAccessChange: () => void;
 }
+
+const PERMISSION_DENIED = "permission-denied";
+const RETRY_DELAY = 3000;
 
 type EditorPhase = "loading" | "ready" | "refused";
 
-export function LatexEditor({ file, canWrite }: LatexEditorProps) {
+export function LatexEditor({
+  file,
+  canWrite,
+  onAccessChange,
+}: LatexEditorProps) {
   const { user } = useAuth();
   const containerRef = useRef<HTMLDivElement>(null);
   const [phase, setPhase] = useState<EditorPhase>("loading");
@@ -28,6 +38,9 @@ export function LatexEditor({ file, canWrite }: LatexEditorProps) {
   const userId = user?.id;
   const userName = user?.name;
   const { id: fileId, path } = file;
+  const [isConnected, setIsConnected] = useState<boolean>();
+  const [hasUnsaved, setHasUnsaved] = useState(false);
+  const handleAccessChange = useEffectEvent(onAccessChange);
 
   useEffect(() => {
     if (!userId || !userName) {
@@ -36,6 +49,7 @@ export function LatexEditor({ file, canWrite }: LatexEditorProps) {
     const document = new Doc();
     const text = document.getText("content");
     let view: EditorView | undefined;
+    let retry: ReturnType<typeof setTimeout> | undefined;
 
     const provider = new HocuspocusProvider({
       url: COLLAB_URL,
@@ -55,7 +69,26 @@ export function LatexEditor({ file, canWrite }: LatexEditorProps) {
         });
         setPhase("ready");
       },
-      onAuthenticationFailed: () => setPhase("refused"),
+      onAuthenticationFailed: ({ reason }) => {
+        if (reason === PERMISSION_DENIED) {
+          setPhase("refused");
+          handleAccessChange();
+        } else {
+          retry = setTimeout(() => void provider.authenticate(), RETRY_DELAY);
+        }
+      },
+      onClose: ({ event }) => {
+        if (event.reason === ResetConnection.reason) {
+          handleAccessChange();
+          void provider.authenticate();
+        }
+      },
+      onStatus: ({ status }) => {
+        if (status !== WebSocketStatus.Connecting) {
+          setIsConnected(status === WebSocketStatus.Connected);
+        }
+      },
+      onUnsyncedChanges: ({ number }) => setHasUnsaved(number > 0),
       onAwarenessChange: ({ states }) =>
         setCollaborators(readCollaborators(states)),
     });
@@ -66,6 +99,7 @@ export function LatexEditor({ file, canWrite }: LatexEditorProps) {
     });
 
     return () => {
+      clearTimeout(retry);
       view?.destroy();
       provider.destroy();
       document.destroy();
@@ -78,7 +112,11 @@ export function LatexEditor({ file, canWrite }: LatexEditorProps) {
         <span className="min-w-0 truncate font-mono text-xs text-muted">
           {path}
         </span>
-        {!canWrite && <span className="text-xs text-muted">Read only</span>}
+        {canWrite ? (
+          <SaveStatus state={saveState(isConnected, hasUnsaved)} />
+        ) : (
+          <span className="text-xs text-muted">Read only</span>
+        )}
         <div className="ml-auto">
           <PresenceList collaborators={collaborators} />
         </div>
@@ -99,6 +137,19 @@ export function LatexEditor({ file, canWrite }: LatexEditorProps) {
       />
     </div>
   );
+}
+
+function saveState(
+  isConnected: boolean | undefined,
+  hasUnsaved: boolean,
+): SaveState {
+  if (isConnected === undefined) {
+    return "connecting";
+  }
+  if (!isConnected) {
+    return "offline";
+  }
+  return hasUnsaved ? "saving" : "saved";
 }
 
 function readCollaborators(
