@@ -185,6 +185,9 @@ importers:
 
   .:
     dependencies:
+      '@hocuspocus/common':
+        specifier: ^4.11.0
+        version: 4.11.0
       '@hocuspocus/server':
         specifier: ^4.11.0
         version: 4.11.0(y-protocols@1.0.7(yjs@13.6.33))(yjs@13.6.33)

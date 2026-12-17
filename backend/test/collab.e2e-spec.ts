@@ -1,9 +1,15 @@
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import type { Repository } from 'typeorm';
 import { ProjectRole } from '../src/common/enums/project-role.enum.js';
 import { ProjectFile } from '../src/module/files/entities/project-file.entity.js';
 import { ProjectMember } from '../src/module/members/entities/project-member.entity.js';
+import {
+  MEMBER_CHANGED,
+  MemberChangedEvent,
+} from '../src/common/events/project.events.js';
+import { CollabService } from '../src/module/collab/collab.service.js';
 import { openFile } from './collab-client.js';
 import { createTestApp, registerUser } from './test-app.js';
 
@@ -96,5 +102,37 @@ describe('live editing', () => {
     await expect(openFile(app, stranger.agent, fileId)).rejects.toThrow(
       'refused',
     );
+  });
+
+  it('saves open files straight away when asked', async () => {
+    const { provider, text } = await openFile(app, owner.agent, fileId);
+    const watching = await openFile(app, owner.agent, fileId);
+    text.insert(0, '% flushed\n');
+    await vi.waitFor(() =>
+      expect(watching.text.toString()).toContain('% flushed'),
+    );
+    await app.get(CollabService).flushProject(projectId);
+    expect(await savedContent()).toContain('% flushed');
+    provider.destroy();
+    watching.provider.destroy();
+  });
+
+  it('cuts off a member who is removed while editing', async () => {
+    const editor = await addMember(ProjectRole.Editor);
+    const { provider } = await openFile(app, editor.agent, fileId);
+    const closed = new Promise((resolve) => provider.on('close', resolve));
+    const refused = new Promise((resolve) => {
+      provider.on('authenticationFailed', resolve);
+    });
+    await app
+      .get<Repository<ProjectMember>>(getRepositoryToken(ProjectMember))
+      .delete({ projectId, userId: editor.id });
+    app
+      .get(EventEmitter2)
+      .emit(MEMBER_CHANGED, new MemberChangedEvent(projectId, editor.id));
+    await closed;
+    await provider.authenticate();
+    await refused;
+    provider.destroy();
   });
 });

@@ -1,16 +1,26 @@
 import {
+  type Document,
   Hocuspocus,
   type onAuthenticatePayload,
   type onLoadDocumentPayload,
-  type onStoreDocumentPayload,
 } from '@hocuspocus/server';
+import { ResetConnection } from '@hocuspocus/common';
 import { Injectable } from '@nestjs/common';
+import { OnEvent } from '@nestjs/event-emitter';
 import { InjectRepository } from '@nestjs/typeorm';
 import { isUUID } from 'class-validator';
 import { Repository } from 'typeorm';
 import type { WebSocket } from 'ws';
 import { applyUpdate, type Doc, encodeStateAsUpdate } from 'yjs';
 import { WRITE_ROLES } from '../../common/enums/project-role.enum.js';
+import {
+  FILE_DELETED,
+  FileDeletedEvent,
+  MEMBER_CHANGED,
+  MemberChangedEvent,
+  PROJECT_DELETED,
+  ProjectDeletedEvent,
+} from '../../common/events/project.events.js';
 import { TokenService } from '../auth/token.service.js';
 import {
   FileKind,
@@ -34,7 +44,7 @@ export class CollabService {
     maxDebounce: 5000,
     onAuthenticate: (payload) => this.authenticate(payload),
     onLoadDocument: (payload) => this.load(payload),
-    onStoreDocument: (payload) => this.store(payload),
+    onStoreDocument: ({ document }) => this.store(document),
   });
 
   constructor(
@@ -51,6 +61,48 @@ export class CollabService {
 
   async close() {
     await this.hocuspocus.destroy();
+  }
+
+  async flushProject(projectId: string) {
+    const files = await this.files.find({
+      where: { projectId, kind: FileKind.Text },
+      select: { id: true },
+    });
+    const openDocuments = files
+      .map(({ id }) => this.hocuspocus.documents.get(id))
+      .filter((document) => document !== undefined);
+    await Promise.all(
+      openDocuments.map((document) =>
+        document.saveMutex.runExclusive(() => this.store(document)),
+      ),
+    );
+  }
+
+  @OnEvent(MEMBER_CHANGED)
+  onMemberChanged({ projectId, userId }: MemberChangedEvent) {
+    this.disconnect(
+      (context) => context.projectId === projectId && context.userId === userId,
+    );
+  }
+
+  @OnEvent(PROJECT_DELETED)
+  onProjectDeleted({ projectId }: ProjectDeletedEvent) {
+    this.disconnect((context) => context.projectId === projectId);
+  }
+
+  @OnEvent(FILE_DELETED)
+  onFileDeleted({ fileId }: FileDeletedEvent) {
+    this.hocuspocus.closeConnections(fileId);
+  }
+
+  private disconnect(matches: (context: CollabContext) => boolean) {
+    for (const document of this.hocuspocus.documents.values()) {
+      for (const connection of document.getConnections()) {
+        if (matches(connection.context as CollabContext)) {
+          connection.close(ResetConnection);
+        }
+      }
+    }
   }
 
   private async authenticate({
@@ -92,11 +144,8 @@ export class CollabService {
     );
   }
 
-  private async store({
-    document,
-    documentName,
-  }: onStoreDocumentPayload<CollabContext>) {
-    const file = await this.files.findOneBy({ id: documentName });
+  private async store(document: Document) {
+    const file = await this.files.findOneBy({ id: document.name });
     if (!file) {
       return;
     }
