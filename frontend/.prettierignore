@@ -1,0 +1,5 @@
+.next
+public/core
+pnpm-lock.yaml
+src/types/api.ts
+AGENTS.md
