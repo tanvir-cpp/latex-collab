@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import useSWR from "swr";
+import { LatexEditor } from "@/components/editor/LatexEditor";
 import { AssetPreview } from "@/components/files/AssetPreview";
 import { FileSidebar } from "@/components/files/FileSidebar";
 import { buttonClass } from "@/components/ui/Button";
@@ -51,9 +52,18 @@ export function Workspace({ projectId }: { projectId: string }) {
 }
 
 function ActiveFile() {
-  const { activeFile } = useWorkspace();
-  if (activeFile?.kind === "asset") {
+  const { activeFile, canWrite } = useWorkspace();
+  if (!activeFile) {
+    return null;
+  }
+  if (activeFile.kind === "asset") {
     return <AssetPreview file={activeFile} />;
   }
-  return null;
+  return (
+    <LatexEditor
+      key={`${activeFile.id}-${canWrite}`}
+      file={activeFile}
+      canWrite={canWrite}
+    />
+  );
 }
