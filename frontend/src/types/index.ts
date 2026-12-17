@@ -1,3 +1,6 @@
 import type { components } from "./api";
 
 export type User = components["schemas"]["UserResponseDto"];
+export type Project = components["schemas"]["ProjectResponseDto"];
+export type ProjectRole = Project["role"];
+export type ProjectStatus = Project["status"];
