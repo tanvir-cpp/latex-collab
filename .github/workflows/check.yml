@@ -31,7 +31,7 @@ jobs:
       JWT_SECRET: only-for-automatic-checks-not-a-real-secret
     steps:
       - uses: actions/checkout@v5
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v5
         with:
           package_json_file: backend/package.json
       - uses: actions/setup-node@v5
@@ -51,7 +51,7 @@ jobs:
         working-directory: frontend
     steps:
       - uses: actions/checkout@v5
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v5
         with:
           package_json_file: frontend/package.json
       - uses: actions/setup-node@v5
