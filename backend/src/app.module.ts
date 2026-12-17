@@ -9,6 +9,7 @@ import { UserThrottlerGuard } from './common/guards/user-throttler.guard.js';
 import { validateEnvironment } from './config/env.validation.js';
 import { databaseOptions } from './database/database.options.js';
 import { AuthModule } from './module/auth/auth.module.js';
+import { CollabModule } from './module/collab/collab.module.js';
 import { FilesModule } from './module/files/files.module.js';
 import { HealthModule } from './module/health/health.module.js';
 import { MembersModule } from './module/members/members.module.js';
@@ -29,6 +30,7 @@ import { UsersModule } from './module/users/users.module.js';
       skipIf: () => process.env.NODE_ENV === 'test',
     }),
     AuthModule,
+    CollabModule,
     FilesModule,
     HealthModule,
     MembersModule,
