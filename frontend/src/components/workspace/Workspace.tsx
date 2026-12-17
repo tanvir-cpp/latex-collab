@@ -2,18 +2,22 @@
 
 import Link from "next/link";
 import useSWR from "swr";
-import { StatusBadge } from "@/components/projects/StatusBadge";
+import { AssetPreview } from "@/components/files/AssetPreview";
+import { FileSidebar } from "@/components/files/FileSidebar";
 import { buttonClass } from "@/components/ui/Button";
 import { Loading } from "@/components/ui/Loading";
 import { Notice } from "@/components/ui/Notice";
 import { api, errorMessage } from "@/lib/api";
 import type { Project } from "@/types";
+import { useWorkspace, WorkspaceProvider } from "./WorkspaceProvider";
+import { WorkspaceHeader } from "./WorkspaceHeader";
 
 export function Workspace({ projectId }: { projectId: string }) {
-  const { data: project, error } = useSWR(
-    `/projects/${projectId}`,
-    api.get<Project>,
-  );
+  const {
+    data: project,
+    error,
+    mutate,
+  } = useSWR(`/projects/${projectId}`, api.get<Project>);
 
   if (error && !project) {
     return (
@@ -30,15 +34,26 @@ export function Workspace({ projectId }: { projectId: string }) {
   }
 
   return (
-    <header className="flex h-14 items-center gap-3 border-b border-line bg-surface px-4">
-      <Link href="/projects" className="text-sm text-muted hover:text-ink">
-        Projects
-      </Link>
-      <span aria-hidden="true" className="text-line">
-        /
-      </span>
-      <h1 className="truncate font-semibold">{project.title}</h1>
-      <StatusBadge status={project.status} />
-    </header>
+    <WorkspaceProvider project={project} refreshProject={() => mutate()}>
+      <div className="flex h-dvh flex-col">
+        <WorkspaceHeader />
+        <div className="flex min-h-0 flex-1">
+          <aside className="w-56 shrink-0 border-r border-line bg-surface">
+            <FileSidebar />
+          </aside>
+          <main className="min-w-0 flex-1 bg-surface">
+            <ActiveFile />
+          </main>
+        </div>
+      </div>
+    </WorkspaceProvider>
   );
+}
+
+function ActiveFile() {
+  const { activeFile } = useWorkspace();
+  if (activeFile?.kind === "asset") {
+    return <AssetPreview file={activeFile} />;
+  }
+  return null;
 }

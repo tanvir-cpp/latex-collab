@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import type { FormEvent } from "react";
 import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
 import { TextField } from "@/components/ui/TextField";
-import { api, errorMessage } from "@/lib/api";
+import { api } from "@/lib/api";
 import { safeNextPath } from "@/lib/navigation";
+import { useAction } from "@/lib/useAction";
 import type { User } from "@/types";
 import { useAuth } from "./AuthProvider";
 
@@ -32,23 +33,17 @@ export function AuthForm({ mode }: { mode: keyof typeof copy }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { setUser } = useAuth();
-  const [error, setError] = useState<string>();
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const { error, isRunning, run } = useAction();
   const text = copy[mode];
   const query = searchParams.toString();
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setError(undefined);
-    setIsSubmitting(true);
-    try {
-      const values = Object.fromEntries(new FormData(event.currentTarget));
+    const values = Object.fromEntries(new FormData(event.currentTarget));
+    void run(async () => {
       await setUser(await api.post<User>(`/auth/${mode}`, values));
       router.replace(safeNextPath(searchParams.get("next")));
-    } catch (failure) {
-      setError(errorMessage(failure));
-      setIsSubmitting(false);
-    }
+    });
   }
 
   return (
@@ -74,7 +69,7 @@ export function AuthForm({ mode }: { mode: keyof typeof copy }) {
         required
       />
       {error && <Notice>{error}</Notice>}
-      <Button type="submit" disabled={isSubmitting}>
+      <Button type="submit" disabled={isRunning}>
         {text.submit}
       </Button>
       <p className="text-sm text-muted">
