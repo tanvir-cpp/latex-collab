@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { Notice } from "@/components/ui/Notice";
 import { TextField } from "@/components/ui/TextField";
-import { errorMessage } from "@/lib/api";
+import { useAction } from "@/lib/useAction";
 import type { Project } from "@/types";
 
 interface TitleDialogProps {
@@ -90,22 +90,4 @@ export function DeleteProjectDialog({
       </div>
     </Dialog>
   );
-}
-
-function useAction() {
-  const [error, setError] = useState<string>();
-  const [isRunning, setIsRunning] = useState(false);
-
-  async function run(action: () => Promise<void>) {
-    setError(undefined);
-    setIsRunning(true);
-    try {
-      await action();
-    } catch (failure) {
-      setError(errorMessage(failure));
-      setIsRunning(false);
-    }
-  }
-
-  return { error, isRunning, run };
 }

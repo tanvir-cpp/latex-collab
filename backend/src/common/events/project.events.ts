@@ -11,3 +11,9 @@ export class MemberChangedEvent {
 export class ProjectDeletedEvent {
   constructor(readonly projectId: string) {}
 }
+
+export const FILE_DELETED = 'file.deleted';
+
+export class FileDeletedEvent {
+  constructor(readonly fileId: string) {}
+}
