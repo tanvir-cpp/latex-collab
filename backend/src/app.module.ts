@@ -16,6 +16,7 @@ import { FilesModule } from './module/files/files.module.js';
 import { HealthModule } from './module/health/health.module.js';
 import { MembersModule } from './module/members/members.module.js';
 import { ProjectsModule } from './module/projects/projects.module.js';
+import { VersionsModule } from './module/versions/versions.module.js';
 import { UsersModule } from './module/users/users.module.js';
 
 @Module({
@@ -40,6 +41,7 @@ import { UsersModule } from './module/users/users.module.js';
     MembersModule,
     ProjectsModule,
     UsersModule,
+    VersionsModule,
   ],
   providers: [
     { provide: APP_FILTER, useClass: AllExceptionsFilter },
