@@ -28,6 +28,7 @@ import {
 } from '../files/entities/project-file.entity.js';
 import { MembersService } from '../members/members.service.js';
 import { ProjectsService } from '../projects/projects.service.js';
+import { minimalChange } from './text-change.js';
 
 export const TEXT_NAME = 'content';
 
@@ -76,6 +77,25 @@ export class CollabService {
         document.saveMutex.runExclusive(() => this.store(document)),
       ),
     );
+  }
+
+  async replaceContent(file: ProjectFile, content: string) {
+    const connection = await this.hocuspocus.openDirectConnection(file.id, {
+      userId: '',
+      projectId: file.projectId,
+    });
+    try {
+      await connection.transact((document) => {
+        const text = document.getText(TEXT_NAME);
+        const change = minimalChange(text.toString(), content);
+        if (change) {
+          text.delete(change.index, change.deleteCount);
+          text.insert(change.index, change.insertText);
+        }
+      });
+    } finally {
+      await connection.disconnect();
+    }
   }
 
   @OnEvent(MEMBER_CHANGED)
