@@ -12,3 +12,4 @@ export type Version = components["schemas"]["VersionResponseDto"];
 export type VersionDetail = components["schemas"]["VersionDetailDto"];
 export type ReviewComment = components["schemas"]["CommentResponseDto"];
 export type Review = components["schemas"]["ReviewResponseDto"];
+export type AiAnswer = components["schemas"]["AiResponseDto"];

@@ -30,6 +30,14 @@ export function WorkspaceHeader() {
         variant="secondary"
         size="sm"
         className="ml-auto"
+        aria-expanded={panel === "ai"}
+        onClick={() => setPanel(panel === "ai" ? null : "ai")}
+      >
+        AI
+      </Button>
+      <Button
+        variant="secondary"
+        size="sm"
         aria-expanded={panel === "comments"}
         onClick={() => setPanel(panel === "comments" ? null : "comments")}
       >
