@@ -18,12 +18,16 @@ export interface EditorTarget {
   line: number;
 }
 
+export type SidePanel = "chat" | "comments";
+
 interface WorkspaceState {
   project: Project;
   files: ProjectFile[];
   activeFile: ProjectFile | undefined;
   canWrite: boolean;
   target: EditorTarget | undefined;
+  panel: SidePanel | null;
+  setPanel: (panel: SidePanel | null) => void;
   bridges: Record<string, EditorBridge>;
   registerEditor: (fileId: string, bridge: EditorBridge | null) => void;
   openFile: (id: string) => void;
@@ -51,6 +55,7 @@ export function WorkspaceProvider({
   );
   const [activeId, setActiveId] = useState<string>();
   const [target, setTarget] = useState<EditorTarget>();
+  const [panel, setPanel] = useState<SidePanel | null>(null);
   const [bridges, setBridges] = useState<Record<string, EditorBridge>>({});
 
   const registerEditor = useCallback(
@@ -77,6 +82,8 @@ export function WorkspaceProvider({
         files.find((file) => file.path === project.mainFile),
       canWrite: project.role === "owner" || project.role === "editor",
       target,
+      panel,
+      setPanel,
       bridges,
       registerEditor,
       openFile: (id: string) => {
@@ -98,6 +105,7 @@ export function WorkspaceProvider({
     bridges,
     data,
     mutate,
+    panel,
     project,
     refreshProject,
     registerEditor,

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { StatusBadge } from "@/components/projects/StatusBadge";
+import { useComments } from "@/components/comments/CommentsProvider";
 import { useChat } from "@/components/chat/ChatProvider";
 import { HistoryDialog } from "@/components/versions/HistoryDialog";
 import { ShareDialog } from "@/components/sharing/ShareDialog";
@@ -10,8 +11,9 @@ import { Button } from "@/components/ui/Button";
 import { useWorkspace } from "./WorkspaceProvider";
 
 export function WorkspaceHeader() {
-  const { project } = useWorkspace();
+  const { project, panel, setPanel } = useWorkspace();
   const chat = useChat();
+  const comments = useComments();
   const [isSharing, setIsSharing] = useState(false);
   const [isShowingHistory, setIsShowingHistory] = useState(false);
   return (
@@ -28,6 +30,22 @@ export function WorkspaceHeader() {
         variant="secondary"
         size="sm"
         className="ml-auto"
+        aria-expanded={panel === "comments"}
+        onClick={() => setPanel(panel === "comments" ? null : "comments")}
+      >
+        Comments
+        {comments.openCount > 0 && (
+          <span
+            aria-label={`${comments.openCount} open`}
+            className="rounded-full bg-warning px-1.5 text-xs text-white"
+          >
+            {comments.openCount}
+          </span>
+        )}
+      </Button>
+      <Button
+        variant="secondary"
+        size="sm"
         aria-expanded={chat.isOpen}
         onClick={() => chat.setOpen(!chat.isOpen)}
       >

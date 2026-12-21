@@ -13,6 +13,7 @@ import {
 import useSWR from "swr";
 import type { Socket } from "socket.io-client";
 import { useAuth } from "@/components/auth/AuthProvider";
+import { useWorkspace } from "@/components/workspace/WorkspaceProvider";
 import { api } from "@/lib/api";
 import { connectChat } from "@/lib/socket";
 import type { ChatMessage } from "@/types";
@@ -59,13 +60,19 @@ export function ChatProvider({
     revalidateOnFocus: false,
   });
   const [older, setOlder] = useState<ChatMessage[]>([]);
-  const [isOpen, setIsOpen] = useState(false);
+  const { panel, setPanel } = useWorkspace();
+  const isOpen = panel === "chat";
   const [typists, setTypists] = useState<Typist[]>([]);
   const [isConnected, setIsConnected] = useState(false);
   const [isRemoved, setIsRemoved] = useState(false);
   const [isExhausted, setIsExhausted] = useState(false);
   const socketRef = useRef<Socket>(null);
   const isOpenRef = useRef(false);
+
+  useEffect(() => {
+    isOpenRef.current = isOpen;
+  }, [isOpen]);
+
   const lastTypingSent = useRef(0);
   const typingTimers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
 
@@ -131,13 +138,12 @@ export function ChatProvider({
 
   const setOpen = useCallback(
     (next: boolean) => {
-      isOpenRef.current = next;
-      setIsOpen(next);
+      setPanel(next ? "chat" : null);
       if (next) {
         void markRead();
       }
     },
-    [markRead],
+    [markRead, setPanel],
   );
 
   const send = useCallback(

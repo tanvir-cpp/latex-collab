@@ -10,3 +10,4 @@ export type Member = components["schemas"]["MemberResponseDto"];
 export type ChatMessage = components["schemas"]["ChatMessageDto"];
 export type Version = components["schemas"]["VersionResponseDto"];
 export type VersionDetail = components["schemas"]["VersionDetailDto"];
+export type ReviewComment = components["schemas"]["CommentResponseDto"];
