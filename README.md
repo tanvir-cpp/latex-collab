@@ -10,6 +10,17 @@ Write LaTeX together, preview the PDF in the browser, chat with your team, and s
 | [tanvir-cpp](https://github.com/tanvir-cpp) | Live editing, autosave and versions |
 | [TanbirRafatNabil](https://github.com/TanbirRafatNabil) | LaTeX compiler, PDF preview, AI assistant and chat |
 
+## What it does
+
+- **Projects and sharing:** create projects, invite people by email as editor, reviewer or viewer, and change or remove their access at any time.
+- **Live editing:** several people type in the same file at once and see each other's cursors. Edits made offline are kept and synced when the connection returns.
+- **Compiling in the browser:** the PDF is built on your own computer with WebAssembly. Errors are listed with their file and line and marked in the editor.
+- **Versions:** save named versions, preview them and restore. Restoring edits the live files and saves the current state first.
+- **Review:** submit a version to a reviewer, who can compile exactly that version, then approve it or ask for changes with a note. Editing an approved project makes it a draft again.
+- **Comments:** comment on selected text. Comments follow their words while others type.
+- **Team chat:** live chat for each project with unread counts, a typing indicator, `@mentions` and math written as `$...$`.
+- **AI assistant:** fixes compile errors, improves selected text, turns descriptions into LaTeX, and answers `@ai` questions in the chat.
+
 ## Folders
 
 - `backend` is the NestJS API with TypeORM and Postgres. Each feature is in `src/module/<name>`.
@@ -33,6 +44,19 @@ pnpm dev
 Fill in `.env` before running the migration. On Neon, use the pooled connection string for `DATABASE_URL` and the direct one for `DATABASE_DIRECT_URL`. `JWT_SECRET` can be any random text of 32 characters or more.
 
 The API runs on http://localhost:4000 and its documentation is at http://localhost:4000/api/docs.
+
+#### AI assistant keys
+
+The assistant needs at least one provider in `backend/.env`. Gemini is tried first and OpenRouter answers if Gemini fails or is not set up:
+
+```
+GEMINI_API_KEY=
+GEMINI_MODEL=
+OPENROUTER_API_KEY=
+OPENROUTER_MODEL=
+```
+
+Use model ids that your account can use. Without keys the rest of the app works, and the assistant says it is not set up.
 
 ### Frontend
 
@@ -58,9 +82,16 @@ Run these in `backend` or `frontend`.
 | --- | --- |
 | `pnpm check` | Formatting, lint, types, tests and build |
 | `pnpm format` | Fixes formatting |
-| `pnpm test:e2e` | Backend only: API tests against the database in `.env` |
+| `pnpm test:e2e` | Backend only: API tests against the database in `.env`. They create their own users and projects |
 
 After changing an API response or request, run `pnpm openapi` in `backend` and then `pnpm types` in `frontend`.
+
+## Tips
+
+- Press Ctrl+S in the editor to compile.
+- The first compile downloads about 125 MB of LaTeX files. The browser keeps them for next time.
+- A document that runs for more than a minute without finishing is stopped.
+- Only the packages in the compiler's bundled sets are available. A missing package is reported as an error.
 
 ## Branches
 
