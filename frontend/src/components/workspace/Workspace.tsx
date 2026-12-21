@@ -3,8 +3,10 @@
 import Link from "next/link";
 import { useMemo } from "react";
 import useSWR from "swr";
+import { CommentsPanel } from "@/components/comments/CommentsPanel";
+import { CommentsProvider } from "@/components/comments/CommentsProvider";
 import { ChatPanel } from "@/components/chat/ChatPanel";
-import { ChatProvider, useChat } from "@/components/chat/ChatProvider";
+import { ChatProvider } from "@/components/chat/ChatProvider";
 import {
   CompilerProvider,
   useCompiler,
@@ -46,35 +48,37 @@ export function Workspace({ projectId }: { projectId: string }) {
     <WorkspaceProvider project={project} refreshProject={() => mutate()}>
       <CompilerProvider bundlePath={`/projects/${project.id}/compile-bundle`}>
         <ChatProvider projectId={project.id}>
-          <div className="flex h-dvh flex-col">
-            <WorkspaceHeader />
-            <div className="flex min-h-0 flex-1">
-              <aside className="w-56 shrink-0 border-r border-line bg-surface">
-                <FileSidebar />
-              </aside>
-              <main className="min-w-0 flex-1 bg-surface">
-                <ActiveFile />
-              </main>
-              <aside className="min-w-0 flex-1 border-l border-line">
-                <PdfPane />
-              </aside>
-              <ChatColumn />
+          <CommentsProvider projectId={project.id}>
+            <div className="flex h-dvh flex-col">
+              <WorkspaceHeader />
+              <div className="flex min-h-0 flex-1">
+                <aside className="w-56 shrink-0 border-r border-line bg-surface">
+                  <FileSidebar />
+                </aside>
+                <main className="min-w-0 flex-1 bg-surface">
+                  <ActiveFile />
+                </main>
+                <aside className="min-w-0 flex-1 border-l border-line">
+                  <PdfPane />
+                </aside>
+                <SidePanel />
+              </div>
             </div>
-          </div>
+          </CommentsProvider>
         </ChatProvider>
       </CompilerProvider>
     </WorkspaceProvider>
   );
 }
 
-function ChatColumn() {
-  const { isOpen } = useChat();
-  if (!isOpen) {
+function SidePanel() {
+  const { panel } = useWorkspace();
+  if (!panel) {
     return null;
   }
   return (
     <aside className="w-80 shrink-0 border-l border-line">
-      <ChatPanel />
+      {panel === "chat" ? <ChatPanel /> : <CommentsPanel />}
     </aside>
   );
 }

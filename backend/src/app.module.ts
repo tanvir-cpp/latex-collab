@@ -12,6 +12,7 @@ import { AuthModule } from './module/auth/auth.module.js';
 import { ChatModule } from './module/chat/chat.module.js';
 import { CollabModule } from './module/collab/collab.module.js';
 import { CompileBundleModule } from './module/compile-bundle/compile-bundle.module.js';
+import { CommentsModule } from './module/comments/comments.module.js';
 import { FilesModule } from './module/files/files.module.js';
 import { HealthModule } from './module/health/health.module.js';
 import { MembersModule } from './module/members/members.module.js';
@@ -34,6 +35,7 @@ import { UsersModule } from './module/users/users.module.js';
     }),
     AuthModule,
     ChatModule,
+    CommentsModule,
     CollabModule,
     CompileBundleModule,
     FilesModule,

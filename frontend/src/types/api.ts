@@ -164,6 +164,38 @@ export interface paths {
         patch: operations["MembersController_changeRole"];
         trace?: never;
     };
+    "/api/projects/{projectId}/comments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["CommentsController_findAll"];
+        put?: never;
+        post: operations["CommentsController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{projectId}/comments/{commentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["CommentsController_remove"];
+        options?: never;
+        head?: never;
+        patch: operations["CommentsController_resolve"];
+        trace?: never;
+    };
     "/api/projects": {
         parameters: {
             query?: never;
@@ -377,6 +409,34 @@ export interface components {
         UpdateMemberDto: {
             /** @enum {string} */
             role: "editor" | "reviewer" | "viewer";
+        };
+        CommentResponseDto: {
+            id: string;
+            fileId: string;
+            filePath: string;
+            parentId: string | null;
+            authorId: string;
+            authorName: string;
+            body: string;
+            quote: string;
+            anchorStart: string | null;
+            anchorEnd: string | null;
+            resolved: boolean;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        CreateCommentDto: {
+            /** Format: uuid */
+            fileId: string;
+            body: string;
+            /** Format: uuid */
+            parentId?: string;
+            quote?: string;
+            anchorStart?: string;
+            anchorEnd?: string;
+        };
+        ResolveCommentDto: {
+            resolved: boolean;
         };
         ProjectResponseDto: {
             id: string;
@@ -710,6 +770,98 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MemberResponseDto"];
+                };
+            };
+        };
+    };
+    CommentsController_findAll: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommentResponseDto"][];
+                };
+            };
+        };
+    };
+    CommentsController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateCommentDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommentResponseDto"];
+                };
+            };
+        };
+    };
+    CommentsController_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: string;
+                commentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CommentsController_resolve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: string;
+                commentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResolveCommentDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommentResponseDto"];
                 };
             };
         };

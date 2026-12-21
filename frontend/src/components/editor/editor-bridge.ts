@@ -16,7 +16,8 @@ export interface HighlightRequest {
 
 export interface EditorBridge {
   readSelection: () => SelectionInfo | null;
-  highlight: (requests: HighlightRequest[]) => Set<string>;
+  locate: (anchor: Anchor) => boolean;
+  highlight: (requests: HighlightRequest[]) => void;
   reveal: (anchor: Anchor) => void;
 }
 
@@ -76,18 +77,18 @@ export function createBridge(
         quote: view.state.sliceDoc(from, to).slice(0, 300),
       };
     },
+    locate(anchor) {
+      return resolveAnchor(document, anchor) !== null;
+    },
     highlight(requests) {
-      const found = new Set<string>();
       const highlights: Highlight[] = [];
-      for (const { id, anchor, isResolved } of requests) {
+      for (const { anchor, isResolved } of requests) {
         const range = resolveAnchor(document, anchor);
         if (range) {
-          found.add(id);
           highlights.push({ ...range, isResolved });
         }
       }
       view.dispatch({ effects: setHighlights.of(highlights) });
-      return found;
     },
     reveal(anchor) {
       const range = resolveAnchor(document, anchor);
