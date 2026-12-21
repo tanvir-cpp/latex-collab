@@ -4,6 +4,7 @@ import { stex } from "@codemirror/legacy-modes/mode/stex";
 import { EditorState, Prec, type Extension } from "@codemirror/state";
 import { EditorView, keymap } from "@codemirror/view";
 import { basicSetup } from "codemirror";
+import { commentHighlights } from "./editor-bridge";
 import { yCollab, yUndoManagerKeymap } from "y-codemirror.next";
 import type { Awareness } from "y-protocols/awareness";
 import type { Text } from "yjs";
@@ -41,6 +42,7 @@ export function editorExtensions({
     EditorState.readOnly.of(!canWrite),
     EditorView.contentAttributes.of({ "aria-label": label }),
     yCollab(text, awareness),
+    commentHighlights,
     theme,
   ];
 }

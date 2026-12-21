@@ -13,6 +13,7 @@ import type { CompileProblem } from "@/lib/latex/log-parser";
 import type { EditorTarget } from "@/components/workspace/WorkspaceProvider";
 import type { ProjectFile } from "@/types";
 import { goToLine, showProblems } from "./editor-actions";
+import { createBridge, type EditorBridge } from "./editor-bridge";
 import { editorExtensions } from "./editor-setup";
 import { PresenceList, type Collaborator } from "./PresenceList";
 import { SaveStatus, type SaveState } from "./SaveStatus";
@@ -24,6 +25,7 @@ interface LatexEditorProps {
   target: EditorTarget | undefined;
   problems: CompileProblem[];
   onAccessChange: () => void;
+  onBridge: (bridge: EditorBridge | null) => void;
 }
 
 const PERMISSION_DENIED = "permission-denied";
@@ -37,6 +39,7 @@ export function LatexEditor({
   target,
   problems,
   onAccessChange,
+  onBridge,
 }: LatexEditorProps) {
   const { user } = useAuth();
   const containerRef = useRef<HTMLDivElement>(null);
@@ -49,6 +52,7 @@ export function LatexEditor({
   const [isConnected, setIsConnected] = useState<boolean>();
   const [hasUnsaved, setHasUnsaved] = useState(false);
   const handleAccessChange = useEffectEvent(onAccessChange);
+  const handleBridge = useEffectEvent(onBridge);
 
   useEffect(() => {
     if (!userId || !userName) {
@@ -75,6 +79,7 @@ export function LatexEditor({
           }),
           parent: containerRef.current ?? undefined,
         });
+        handleBridge(createBridge(editor, document, text));
         setView(editor);
         setPhase("ready");
       },
@@ -109,6 +114,7 @@ export function LatexEditor({
 
     return () => {
       clearTimeout(retry);
+      handleBridge(null);
       editor?.destroy();
       provider.destroy();
       document.destroy();
