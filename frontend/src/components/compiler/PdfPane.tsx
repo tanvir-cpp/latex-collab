@@ -16,7 +16,8 @@ const PdfViewer = dynamic(() => import("./PdfViewer"), {
 
 export function PdfPane() {
   const { project } = useWorkspace();
-  const { activity, result, pdf, failure, compile } = useCompiler();
+  const { activity, result, pdf, failure, sourceLabel, compile } =
+    useCompiler();
   const isBusy = activity.kind !== "idle";
 
   const handleKey = useEffectEvent((event: KeyboardEvent) => {
@@ -74,6 +75,11 @@ export function PdfPane() {
           </Button>
         )}
       </div>
+      {sourceLabel && pdf && (
+        <p className="border-b border-line bg-accent-soft px-3 py-1.5 text-xs text-accent-strong">
+          Showing {sourceLabel}. Press Compile to show the current files.
+        </p>
+      )}
       {failure && (
         <div className="p-3">
           <Notice>{failure}</Notice>
