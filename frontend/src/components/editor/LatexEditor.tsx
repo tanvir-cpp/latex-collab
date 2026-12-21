@@ -9,7 +9,10 @@ import { useAuth } from "@/components/auth/AuthProvider";
 import { Loading } from "@/components/ui/Loading";
 import { Notice } from "@/components/ui/Notice";
 import { COLLAB_URL, socketToken } from "@/lib/socket";
+import type { CompileProblem } from "@/lib/latex/log-parser";
+import type { EditorTarget } from "@/components/workspace/WorkspaceProvider";
 import type { ProjectFile } from "@/types";
+import { goToLine, showProblems } from "./editor-actions";
 import { editorExtensions } from "./editor-setup";
 import { PresenceList, type Collaborator } from "./PresenceList";
 import { SaveStatus, type SaveState } from "./SaveStatus";
@@ -18,6 +21,8 @@ import { colorsFor } from "./user-colors";
 interface LatexEditorProps {
   file: ProjectFile;
   canWrite: boolean;
+  target: EditorTarget | undefined;
+  problems: CompileProblem[];
   onAccessChange: () => void;
 }
 
@@ -29,10 +34,13 @@ type EditorPhase = "loading" | "ready" | "refused";
 export function LatexEditor({
   file,
   canWrite,
+  target,
+  problems,
   onAccessChange,
 }: LatexEditorProps) {
   const { user } = useAuth();
   const containerRef = useRef<HTMLDivElement>(null);
+  const [view, setView] = useState<EditorView>();
   const [phase, setPhase] = useState<EditorPhase>("loading");
   const [collaborators, setCollaborators] = useState<Collaborator[]>([]);
   const userId = user?.id;
@@ -48,7 +56,7 @@ export function LatexEditor({
     }
     const document = new Doc();
     const text = document.getText("content");
-    let view: EditorView | undefined;
+    let editor: EditorView | undefined;
     let retry: ReturnType<typeof setTimeout> | undefined;
 
     const provider = new HocuspocusProvider({
@@ -57,7 +65,7 @@ export function LatexEditor({
       document,
       token: socketToken,
       onSynced: () => {
-        view ??= new EditorView({
+        editor ??= new EditorView({
           doc: text.toString(),
           extensions: editorExtensions({
             text,
@@ -67,6 +75,7 @@ export function LatexEditor({
           }),
           parent: containerRef.current ?? undefined,
         });
+        setView(editor);
         setPhase("ready");
       },
       onAuthenticationFailed: ({ reason }) => {
@@ -100,11 +109,23 @@ export function LatexEditor({
 
     return () => {
       clearTimeout(retry);
-      view?.destroy();
+      editor?.destroy();
       provider.destroy();
       document.destroy();
     };
   }, [canWrite, fileId, path, userId, userName]);
+
+  useEffect(() => {
+    if (view && target) {
+      goToLine(view, target.line);
+    }
+  }, [target, view]);
+
+  useEffect(() => {
+    if (view) {
+      showProblems(view, problems);
+    }
+  }, [problems, view]);
 
   return (
     <div className="flex h-full flex-col">

@@ -1,7 +1,13 @@
 "use client";
 
 import Link from "next/link";
+import { useMemo } from "react";
 import useSWR from "swr";
+import {
+  CompilerProvider,
+  useCompiler,
+} from "@/components/compiler/CompilerProvider";
+import { PdfPane } from "@/components/compiler/PdfPane";
 import { LatexEditor } from "@/components/editor/LatexEditor";
 import { AssetPreview } from "@/components/files/AssetPreview";
 import { FileSidebar } from "@/components/files/FileSidebar";
@@ -36,17 +42,22 @@ export function Workspace({ projectId }: { projectId: string }) {
 
   return (
     <WorkspaceProvider project={project} refreshProject={() => mutate()}>
-      <div className="flex h-dvh flex-col">
-        <WorkspaceHeader />
-        <div className="flex min-h-0 flex-1">
-          <aside className="w-56 shrink-0 border-r border-line bg-surface">
-            <FileSidebar />
-          </aside>
-          <main className="min-w-0 flex-1 bg-surface">
-            <ActiveFile />
-          </main>
+      <CompilerProvider bundlePath={`/projects/${project.id}/compile-bundle`}>
+        <div className="flex h-dvh flex-col">
+          <WorkspaceHeader />
+          <div className="flex min-h-0 flex-1">
+            <aside className="w-56 shrink-0 border-r border-line bg-surface">
+              <FileSidebar />
+            </aside>
+            <main className="min-w-0 flex-1 bg-surface">
+              <ActiveFile />
+            </main>
+            <aside className="min-w-0 flex-1 border-l border-line">
+              <PdfPane />
+            </aside>
+          </div>
         </div>
-      </div>
+      </CompilerProvider>
     </WorkspaceProvider>
   );
 }
@@ -56,7 +67,15 @@ function hasLostAccess(error: unknown) {
 }
 
 function ActiveFile() {
-  const { activeFile, canWrite, refreshProject, refreshFiles } = useWorkspace();
+  const { activeFile, canWrite, target, refreshProject, refreshFiles } =
+    useWorkspace();
+  const { result } = useCompiler();
+  const path = activeFile?.path;
+  const problems = useMemo(
+    () => result?.problems.filter((problem) => problem.file === path) ?? [],
+    [path, result],
+  );
+
   if (!activeFile) {
     return null;
   }
@@ -68,6 +87,8 @@ function ActiveFile() {
       key={`${activeFile.id}-${canWrite}`}
       file={activeFile}
       canWrite={canWrite}
+      target={target?.fileId === activeFile.id ? target : undefined}
+      problems={problems}
       onAccessChange={() => {
         void refreshProject();
         void refreshFiles();

@@ -19,7 +19,7 @@ async function readError(response: Response) {
   }
 }
 
-async function request<T>(method: Method, path: string, body?: unknown) {
+async function send(method: Method, path: string, body?: unknown) {
   const isForm = body instanceof FormData;
   const response = await fetch(`/api${path}`, {
     method,
@@ -30,6 +30,11 @@ async function request<T>(method: Method, path: string, body?: unknown) {
   if (!response.ok) {
     throw new ApiError(response.status, await readError(response));
   }
+  return response;
+}
+
+async function request<T>(method: Method, path: string, body?: unknown) {
+  const response = await send(method, path, body);
   return (response.status === 204 ? undefined : await response.json()) as T;
 }
 
@@ -38,6 +43,8 @@ export const api = {
   post: <T>(path: string, body?: unknown) => request<T>("POST", path, body),
   patch: <T>(path: string, body: unknown) => request<T>("PATCH", path, body),
   delete: <T = void>(path: string) => request<T>("DELETE", path),
+  bytes: async (path: string) =>
+    new Uint8Array(await (await send("GET", path)).arrayBuffer()),
 };
 
 export function errorMessage(error: unknown) {
