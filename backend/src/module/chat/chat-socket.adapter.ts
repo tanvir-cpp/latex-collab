@@ -14,7 +14,7 @@ export class ChatSocketAdapter extends IoAdapter {
     return super.createIOServer(
       port,
       Object.assign({}, options, {
-        cors: { origin: this.allowedOrigin },
+        cors: { origin: this.allowedOrigin.replace(/\/+$/, '') },
         destroyUpgrade: false,
       }),
     );

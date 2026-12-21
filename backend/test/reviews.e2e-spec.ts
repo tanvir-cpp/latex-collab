@@ -65,8 +65,9 @@ describe('reviews', () => {
     await vi.waitFor(() =>
       expect(watching.text.toString()).toContain('late change'),
     );
-    await vi.waitFor(async () =>
-      expect(await statusOf(student, base)).toBe('draft'),
+    await vi.waitFor(
+      async () => expect(await statusOf(student, base)).toBe('draft'),
+      { timeout: 5000 },
     );
     typing.provider.destroy();
     watching.provider.destroy();

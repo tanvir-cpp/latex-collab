@@ -1,8 +1,9 @@
 import { io } from "socket.io-client";
 import { api } from "./api";
 
-export const SOCKET_URL =
-  process.env.NEXT_PUBLIC_SOCKET_URL ?? "http://localhost:4000";
+export const SOCKET_URL = (
+  process.env.NEXT_PUBLIC_SOCKET_URL ?? "http://localhost:4000"
+).replace(/\/+$/, "");
 
 export const COLLAB_URL = `${SOCKET_URL.replace(/^http/, "ws")}/collab`;
 
