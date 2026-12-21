@@ -11,6 +11,7 @@ import {
   CompilerProvider,
   useCompiler,
 } from "@/components/compiler/CompilerProvider";
+import { ReviewBar } from "@/components/review/ReviewBar";
 import { PdfPane } from "@/components/compiler/PdfPane";
 import { LatexEditor } from "@/components/editor/LatexEditor";
 import { AssetPreview } from "@/components/files/AssetPreview";
@@ -28,7 +29,9 @@ export function Workspace({ projectId }: { projectId: string }) {
     data: project,
     error,
     mutate,
-  } = useSWR(`/projects/${projectId}`, api.get<Project>);
+  } = useSWR(`/projects/${projectId}`, api.get<Project>, {
+    refreshInterval: 10_000,
+  });
 
   if (error && (!project || hasLostAccess(error))) {
     return (
@@ -51,6 +54,7 @@ export function Workspace({ projectId }: { projectId: string }) {
           <CommentsProvider projectId={project.id}>
             <div className="flex h-dvh flex-col">
               <WorkspaceHeader />
+              <ReviewBar />
               <div className="flex min-h-0 flex-1">
                 <aside className="w-56 shrink-0 border-r border-line bg-surface">
                   <FileSidebar />

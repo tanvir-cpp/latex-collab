@@ -29,4 +29,33 @@ describe('compile bundle', () => {
     typing.provider.destroy();
     watching.provider.destroy();
   });
+
+  it('can bundle an older version, even after the text changed', async () => {
+    const { agent } = await registerUser(app, 'Owner');
+    const project = await agent.post('/api/projects').send({ title: 'Paper' });
+    const base = `/api/projects/${project.body.id}`;
+    const files = await agent.get(`${base}/files`);
+    const saved = await agent.post(`${base}/versions`).send({ name: 'Before' });
+
+    const editor = await openFile(app, agent, files.body[0].id);
+    const watching = await openFile(app, agent, files.body[0].id);
+    editor.text.insert(0, '% changed later\n');
+    await vi.waitFor(() =>
+      expect(watching.text.toString()).toContain('changed later'),
+    );
+
+    const old = await agent
+      .get(`${base}/compile-bundle`)
+      .query({ versionId: saved.body.id })
+      .expect(200);
+    expect(old.body.files[0].content).not.toContain('changed later');
+    const now = await agent.get(`${base}/compile-bundle`).expect(200);
+    expect(now.body.files[0].content).toContain('changed later');
+    await agent
+      .get(`${base}/compile-bundle`)
+      .query({ versionId: 'nope' })
+      .expect(400);
+    editor.provider.destroy();
+    watching.provider.destroy();
+  });
 });

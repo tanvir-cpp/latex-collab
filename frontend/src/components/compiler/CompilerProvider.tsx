@@ -23,12 +23,18 @@ type CompilerActivity =
   | { kind: "compiling" }
   | { kind: "downloading"; percent: number };
 
+export interface CompileVersion {
+  id: string;
+  label: string;
+}
+
 interface CompilerState {
   activity: CompilerActivity;
   result: CompileResult | undefined;
   pdf: Uint8Array<ArrayBuffer> | null;
   failure: string | undefined;
-  compile: () => Promise<void>;
+  sourceLabel: string | undefined;
+  compile: (version?: CompileVersion) => Promise<void>;
 }
 
 const CompilerContext = createContext<CompilerState | null>(null);
@@ -48,44 +54,51 @@ export function CompilerProvider({
   const [result, setResult] = useState<CompileResult>();
   const [pdf, setPdf] = useState<Uint8Array<ArrayBuffer> | null>(null);
   const [failure, setFailure] = useState<string>();
+  const [sourceLabel, setSourceLabel] = useState<string>();
 
   useEffect(() => () => compilerRef.current?.stop(), []);
 
-  const compile = useCallback(async () => {
-    if (isBusyRef.current) {
-      return;
-    }
-    isBusyRef.current = true;
-    setActivity({ kind: "compiling" });
-    setFailure(undefined);
-    compilerRef.current ??= new LatexCompiler();
-    try {
-      const bundle = await api.get<CompileBundle>(bundlePath);
-      const next = await compilerRef.current.compile(bundle, (percent) =>
-        setActivity(
-          percent < 100
-            ? { kind: "downloading", percent }
-            : { kind: "compiling" },
-        ),
-      );
-      setResult(next);
-      if (next.pdf) {
-        setPdf(next.pdf);
+  const compile = useCallback(
+    async (version?: CompileVersion) => {
+      if (isBusyRef.current) {
+        return;
       }
-    } catch (error) {
-      setResult(undefined);
-      setFailure(
-        error instanceof CompileError ? error.message : errorMessage(error),
-      );
-    } finally {
-      isBusyRef.current = false;
-      setActivity({ kind: "idle" });
-    }
-  }, [bundlePath]);
+      isBusyRef.current = true;
+      setActivity({ kind: "compiling" });
+      setFailure(undefined);
+      compilerRef.current ??= new LatexCompiler();
+      try {
+        const bundle = await api.get<CompileBundle>(
+          version ? `${bundlePath}?versionId=${version.id}` : bundlePath,
+        );
+        const next = await compilerRef.current.compile(bundle, (percent) =>
+          setActivity(
+            percent < 100
+              ? { kind: "downloading", percent }
+              : { kind: "compiling" },
+          ),
+        );
+        setResult(next);
+        if (next.pdf) {
+          setPdf(next.pdf);
+          setSourceLabel(version?.label);
+        }
+      } catch (error) {
+        setResult(undefined);
+        setFailure(
+          error instanceof CompileError ? error.message : errorMessage(error),
+        );
+      } finally {
+        isBusyRef.current = false;
+        setActivity({ kind: "idle" });
+      }
+    },
+    [bundlePath],
+  );
 
   const value = useMemo(
-    () => ({ activity, result, pdf, failure, compile }),
-    [activity, result, pdf, failure, compile],
+    () => ({ activity, result, pdf, failure, sourceLabel, compile }),
+    [activity, result, pdf, failure, sourceLabel, compile],
   );
 
   return <CompilerContext value={value}>{children}</CompilerContext>;

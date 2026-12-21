@@ -4,6 +4,7 @@ import { assetUrl } from '../files/dto/file-response.dto.js';
 import { FileKind } from '../files/entities/project-file.entity.js';
 import { FilesService } from '../files/files.service.js';
 import { ProjectsService } from '../projects/projects.service.js';
+import { VersionsService } from '../versions/versions.service.js';
 import type {
   BundleAssetDto,
   BundleTextFileDto,
@@ -23,7 +24,13 @@ export class CompileBundleService {
     private readonly projects: ProjectsService,
     private readonly files: FilesService,
     private readonly collab: CollabService,
+    private readonly versions: VersionsService,
   ) {}
+
+  async ofVersion(projectId: string, versionId: string) {
+    const version = await this.versions.findOne(projectId, versionId);
+    return createBundle(projectId, version.mainFile, version.snapshot);
+  }
 
   async current(projectId: string): Promise<CompileBundleDto> {
     await this.collab.flushProject(projectId);
