@@ -1,11 +1,15 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import { StatusBadge } from "@/components/projects/StatusBadge";
+import { ShareDialog } from "@/components/sharing/ShareDialog";
+import { Button } from "@/components/ui/Button";
 import { useWorkspace } from "./WorkspaceProvider";
 
 export function WorkspaceHeader() {
   const { project } = useWorkspace();
+  const [isSharing, setIsSharing] = useState(false);
   return (
     <header className="flex h-14 shrink-0 items-center gap-3 border-b border-line bg-surface px-4">
       <Link href="/projects" className="text-sm text-muted hover:text-ink">
@@ -16,6 +20,15 @@ export function WorkspaceHeader() {
       </span>
       <h1 className="min-w-0 truncate font-semibold">{project.title}</h1>
       <StatusBadge status={project.status} />
+      <Button
+        variant="secondary"
+        size="sm"
+        className="ml-auto"
+        onClick={() => setIsSharing(true)}
+      >
+        Share
+      </Button>
+      {isSharing && <ShareDialog onClose={() => setIsSharing(false)} />}
     </header>
   );
 }

@@ -6,3 +6,4 @@ export type ProjectRole = Project["role"];
 export type ProjectStatus = Project["status"];
 export type ProjectFile = components["schemas"]["FileResponseDto"];
 export type CompileBundle = components["schemas"]["CompileBundleDto"];
+export type Member = components["schemas"]["MemberResponseDto"];
