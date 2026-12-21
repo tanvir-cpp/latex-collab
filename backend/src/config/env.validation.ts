@@ -40,7 +40,15 @@ export class Environment {
 
   @IsOptional()
   @IsString()
+  GEMINI_BASE_URL?: string;
+
+  @IsOptional()
+  @IsString()
   OPENROUTER_API_KEY?: string;
+
+  @IsOptional()
+  @IsString()
+  OPENROUTER_BASE_URL?: string;
 
   @IsOptional()
   @IsString()

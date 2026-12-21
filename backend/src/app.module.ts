@@ -8,6 +8,7 @@ import { AllExceptionsFilter } from './common/filters/all-exceptions.filter.js';
 import { UserThrottlerGuard } from './common/guards/user-throttler.guard.js';
 import { validateEnvironment } from './config/env.validation.js';
 import { databaseOptions } from './database/database.options.js';
+import { AiModule } from './module/ai/ai.module.js';
 import { AuthModule } from './module/auth/auth.module.js';
 import { ChatModule } from './module/chat/chat.module.js';
 import { CollabModule } from './module/collab/collab.module.js';
@@ -34,6 +35,7 @@ import { UsersModule } from './module/users/users.module.js';
       throttlers: [{ ttl: 60_000, limit: 300 }],
       skipIf: () => process.env.NODE_ENV === 'test',
     }),
+    AiModule,
     AuthModule,
     ChatModule,
     CommentsModule,
