@@ -1,7 +1,15 @@
 "use client";
 
-import { createContext, use, useMemo, useState, type ReactNode } from "react";
+import {
+  createContext,
+  use,
+  useCallback,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
 import useSWR from "swr";
+import type { EditorBridge } from "@/components/editor/editor-bridge";
 import { api } from "@/lib/api";
 import type { Project, ProjectFile } from "@/types";
 
@@ -16,6 +24,8 @@ interface WorkspaceState {
   activeFile: ProjectFile | undefined;
   canWrite: boolean;
   target: EditorTarget | undefined;
+  bridges: Record<string, EditorBridge>;
+  registerEditor: (fileId: string, bridge: EditorBridge | null) => void;
   openFile: (id: string) => void;
   openLine: (path: string, line: number | null) => void;
   refreshProject: () => Promise<unknown>;
@@ -41,6 +51,21 @@ export function WorkspaceProvider({
   );
   const [activeId, setActiveId] = useState<string>();
   const [target, setTarget] = useState<EditorTarget>();
+  const [bridges, setBridges] = useState<Record<string, EditorBridge>>({});
+
+  const registerEditor = useCallback(
+    (fileId: string, bridge: EditorBridge | null) =>
+      setBridges((current) => {
+        const next = { ...current };
+        if (bridge) {
+          next[fileId] = bridge;
+        } else {
+          delete next[fileId];
+        }
+        return next;
+      }),
+    [],
+  );
 
   const value = useMemo(() => {
     const files = data ?? [];
@@ -52,6 +77,8 @@ export function WorkspaceProvider({
         files.find((file) => file.path === project.mainFile),
       canWrite: project.role === "owner" || project.role === "editor",
       target,
+      bridges,
+      registerEditor,
       openFile: (id: string) => {
         setActiveId(id);
         setTarget(undefined);
@@ -66,7 +93,16 @@ export function WorkspaceProvider({
       refreshProject,
       refreshFiles: () => mutate(),
     };
-  }, [activeId, data, mutate, project, refreshProject, target]);
+  }, [
+    activeId,
+    bridges,
+    data,
+    mutate,
+    project,
+    refreshProject,
+    registerEditor,
+    target,
+  ]);
 
   return <WorkspaceContext value={value}>{children}</WorkspaceContext>;
 }

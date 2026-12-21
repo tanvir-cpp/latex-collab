@@ -84,8 +84,14 @@ function hasLostAccess(error: unknown) {
 }
 
 function ActiveFile() {
-  const { activeFile, canWrite, target, refreshProject, refreshFiles } =
-    useWorkspace();
+  const {
+    activeFile,
+    canWrite,
+    target,
+    registerEditor,
+    refreshProject,
+    refreshFiles,
+  } = useWorkspace();
   const { result } = useCompiler();
   const path = activeFile?.path;
   const problems = useMemo(
@@ -106,6 +112,7 @@ function ActiveFile() {
       canWrite={canWrite}
       target={target?.fileId === activeFile.id ? target : undefined}
       problems={problems}
+      onBridge={(bridge) => registerEditor(activeFile.id, bridge)}
       onAccessChange={() => {
         void refreshProject();
         void refreshFiles();
