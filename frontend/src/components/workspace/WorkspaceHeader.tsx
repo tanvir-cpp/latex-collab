@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { StatusBadge } from "@/components/projects/StatusBadge";
 import { useChat } from "@/components/chat/ChatProvider";
+import { HistoryDialog } from "@/components/versions/HistoryDialog";
 import { ShareDialog } from "@/components/sharing/ShareDialog";
 import { Button } from "@/components/ui/Button";
 import { useWorkspace } from "./WorkspaceProvider";
@@ -12,6 +13,7 @@ export function WorkspaceHeader() {
   const { project } = useWorkspace();
   const chat = useChat();
   const [isSharing, setIsSharing] = useState(false);
+  const [isShowingHistory, setIsShowingHistory] = useState(false);
   return (
     <header className="flex h-14 shrink-0 items-center gap-3 border-b border-line bg-surface px-4">
       <Link href="/projects" className="text-sm text-muted hover:text-ink">
@@ -39,9 +41,19 @@ export function WorkspaceHeader() {
           </span>
         )}
       </Button>
+      <Button
+        variant="secondary"
+        size="sm"
+        onClick={() => setIsShowingHistory(true)}
+      >
+        History
+      </Button>
       <Button variant="secondary" size="sm" onClick={() => setIsSharing(true)}>
         Share
       </Button>
+      {isShowingHistory && (
+        <HistoryDialog onClose={() => setIsShowingHistory(false)} />
+      )}
       {isSharing && <ShareDialog onClose={() => setIsSharing(false)} />}
     </header>
   );
