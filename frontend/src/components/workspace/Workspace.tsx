@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useMemo } from "react";
 import useSWR from "swr";
+import { ChatPanel } from "@/components/chat/ChatPanel";
+import { ChatProvider, useChat } from "@/components/chat/ChatProvider";
 import {
   CompilerProvider,
   useCompiler,
@@ -43,22 +45,37 @@ export function Workspace({ projectId }: { projectId: string }) {
   return (
     <WorkspaceProvider project={project} refreshProject={() => mutate()}>
       <CompilerProvider bundlePath={`/projects/${project.id}/compile-bundle`}>
-        <div className="flex h-dvh flex-col">
-          <WorkspaceHeader />
-          <div className="flex min-h-0 flex-1">
-            <aside className="w-56 shrink-0 border-r border-line bg-surface">
-              <FileSidebar />
-            </aside>
-            <main className="min-w-0 flex-1 bg-surface">
-              <ActiveFile />
-            </main>
-            <aside className="min-w-0 flex-1 border-l border-line">
-              <PdfPane />
-            </aside>
+        <ChatProvider projectId={project.id}>
+          <div className="flex h-dvh flex-col">
+            <WorkspaceHeader />
+            <div className="flex min-h-0 flex-1">
+              <aside className="w-56 shrink-0 border-r border-line bg-surface">
+                <FileSidebar />
+              </aside>
+              <main className="min-w-0 flex-1 bg-surface">
+                <ActiveFile />
+              </main>
+              <aside className="min-w-0 flex-1 border-l border-line">
+                <PdfPane />
+              </aside>
+              <ChatColumn />
+            </div>
           </div>
-        </div>
+        </ChatProvider>
       </CompilerProvider>
     </WorkspaceProvider>
+  );
+}
+
+function ChatColumn() {
+  const { isOpen } = useChat();
+  if (!isOpen) {
+    return null;
+  }
+  return (
+    <aside className="w-80 shrink-0 border-l border-line">
+      <ChatPanel />
+    </aside>
   );
 }
 

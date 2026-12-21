@@ -3,12 +3,14 @@
 import Link from "next/link";
 import { useState } from "react";
 import { StatusBadge } from "@/components/projects/StatusBadge";
+import { useChat } from "@/components/chat/ChatProvider";
 import { ShareDialog } from "@/components/sharing/ShareDialog";
 import { Button } from "@/components/ui/Button";
 import { useWorkspace } from "./WorkspaceProvider";
 
 export function WorkspaceHeader() {
   const { project } = useWorkspace();
+  const chat = useChat();
   const [isSharing, setIsSharing] = useState(false);
   return (
     <header className="flex h-14 shrink-0 items-center gap-3 border-b border-line bg-surface px-4">
@@ -24,8 +26,20 @@ export function WorkspaceHeader() {
         variant="secondary"
         size="sm"
         className="ml-auto"
-        onClick={() => setIsSharing(true)}
+        aria-expanded={chat.isOpen}
+        onClick={() => chat.setOpen(!chat.isOpen)}
       >
+        Chat
+        {chat.unread > 0 && (
+          <span
+            aria-label={`${chat.unread} unread`}
+            className="rounded-full bg-accent px-1.5 text-xs text-white"
+          >
+            {chat.unread}
+          </span>
+        )}
+      </Button>
+      <Button variant="secondary" size="sm" onClick={() => setIsSharing(true)}>
         Share
       </Button>
       {isSharing && <ShareDialog onClose={() => setIsSharing(false)} />}
