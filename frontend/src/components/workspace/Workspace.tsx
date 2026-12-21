@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useMemo } from "react";
 import useSWR from "swr";
+import { AiPanel } from "@/components/ai/AiPanel";
 import { CommentsPanel } from "@/components/comments/CommentsPanel";
 import { CommentsProvider } from "@/components/comments/CommentsProvider";
 import { ChatPanel } from "@/components/chat/ChatPanel";
@@ -82,7 +83,9 @@ function SidePanel() {
   }
   return (
     <aside className="w-80 shrink-0 border-l border-line">
-      {panel === "chat" ? <ChatPanel /> : <CommentsPanel />}
+      {panel === "chat" && <ChatPanel />}
+      {panel === "comments" && <CommentsPanel />}
+      {panel === "ai" && <AiPanel />}
     </aside>
   );
 }

@@ -19,6 +19,10 @@ import {
 import { TokenService } from '../auth/token.service.js';
 import { MembersService } from '../members/members.service.js';
 import { UsersService } from '../users/users.service.js';
+import {
+  ChatAssistantService,
+  isAssistantQuestion,
+} from './chat-assistant.service.js';
 import { ChatService } from './chat.service.js';
 
 interface SocketData {
@@ -47,6 +51,7 @@ export class ChatGateway implements OnGatewayInit {
     private readonly members: MembersService,
     private readonly users: UsersService,
     private readonly chat: ChatService,
+    private readonly assistant: ChatAssistantService,
   ) {}
 
   afterInit(server: Namespace) {
@@ -87,6 +92,13 @@ export class ChatGateway implements OnGatewayInit {
         body,
       );
       this.server.to(roomOf(message.projectId)).emit('message', message);
+      if (isAssistantQuestion(message.body)) {
+        void this.assistant
+          .reply(message)
+          .then((answer) =>
+            this.server.to(roomOf(answer.projectId)).emit('message', answer),
+          );
+      }
       return { ok: true };
     } catch (error) {
       return { ok: false, error: describe(error) };

@@ -18,7 +18,7 @@ export interface EditorTarget {
   line: number;
 }
 
-export type SidePanel = "chat" | "comments";
+export type SidePanel = "chat" | "comments" | "ai";
 
 interface WorkspaceState {
   project: Project;
