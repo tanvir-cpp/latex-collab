@@ -5,7 +5,7 @@ import {
 } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { InjectRepository } from '@nestjs/typeorm';
-import { DataSource, Repository } from 'typeorm';
+import { DataSource, In, Repository } from 'typeorm';
 import { ProjectRole } from '../../common/enums/project-role.enum.js';
 import { ProjectStatus } from '../../common/enums/project-status.enum.js';
 import {
@@ -89,6 +89,18 @@ export class ProjectsService {
   async remove(id: string) {
     await this.projects.delete({ id });
     this.events.emit(PROJECT_DELETED, new ProjectDeletedEvent(id));
+  }
+
+  async changeStatus(
+    id: string,
+    from: ProjectStatus[],
+    to: ProjectStatus,
+  ): Promise<boolean> {
+    const result = await this.projects.update(
+      { id, status: In(from) },
+      { status: to },
+    );
+    return (result.affected ?? 0) > 0;
   }
 
   async markEdited(id: string) {

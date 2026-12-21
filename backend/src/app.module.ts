@@ -18,6 +18,7 @@ import { HealthModule } from './module/health/health.module.js';
 import { MembersModule } from './module/members/members.module.js';
 import { ProjectsModule } from './module/projects/projects.module.js';
 import { VersionsModule } from './module/versions/versions.module.js';
+import { ReviewsModule } from './module/reviews/reviews.module.js';
 import { UsersModule } from './module/users/users.module.js';
 
 @Module({
@@ -42,6 +43,7 @@ import { UsersModule } from './module/users/users.module.js';
     HealthModule,
     MembersModule,
     ProjectsModule,
+    ReviewsModule,
     UsersModule,
     VersionsModule,
   ],
