@@ -30,8 +30,6 @@ export class CollabServer implements OnApplicationBootstrap, OnModuleDestroy {
     server.on('upgrade', (request, socket, head) => {
       if (toUrl(request).pathname === COLLAB_PATH) {
         this.acceptConnection(request, socket, head);
-      } else {
-        socket.destroy();
       }
     });
   }
